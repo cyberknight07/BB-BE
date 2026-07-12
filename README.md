@@ -21,7 +21,7 @@ A production-friendly blog backend built with Node.js, Express, Prisma, and Post
 - PostgreSQL
 - JWT (jsonwebtoken)
 - Zod for validation
-- Docker + Docker Compose
+- Docker + Docker Compos
 
 ## Project Structure
 
