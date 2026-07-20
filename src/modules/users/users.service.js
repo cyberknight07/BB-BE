@@ -24,6 +24,11 @@ export const getProfile = async (username) => {
 };
 
 export const updateProfile = async (userId, data) => {
+  if (data.username) {
+    const existing = await prisma.user.findUnique({ where: { username: data.username } });
+    if (existing && existing.id !== userId) throw ApiError.conflict('Username already taken');
+  }
+
   return prisma.user.update({
     where: { id: userId },
     data,

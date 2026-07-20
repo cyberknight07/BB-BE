@@ -3,27 +3,9 @@ import jwt from 'jsonwebtoken';
 import prisma from '../../lib/prisma.js';
 import { config } from '../../config/index.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { issueTokens, signAccessToken } from './tokens.js';
 
 const SALT_ROUNDS = 10;
-
-const signAccessToken = (userId, role) =>
-  jwt.sign({ userId, role }, config.jwt.accessSecret, {
-    expiresIn: config.jwt.accessExpiresIn,
-  });
-
-const signRefreshToken = (userId) =>
-  jwt.sign({ userId }, config.jwt.refreshSecret, {
-    expiresIn: config.jwt.refreshExpiresIn,
-  });
-
-const refreshTokenExpiry = () => {
-  const [amount, unit] = [
-    parseInt(config.jwt.refreshExpiresIn),
-    config.jwt.refreshExpiresIn.slice(-1),
-  ];
-  const ms = unit === 'd' ? amount * 86400000 : unit === 'h' ? amount * 3600000 : amount * 60000;
-  return new Date(Date.now() + ms);
-};
 
 export const register = async ({ email, username, password }) => {
   const exists = await prisma.user.findFirst({
@@ -40,12 +22,7 @@ export const register = async ({ email, username, password }) => {
     select: { id: true, email: true, username: true, role: true, createdAt: true },
   });
 
-  const accessToken = signAccessToken(user.id, user.role);
-  const refreshToken = signRefreshToken(user.id);
-
-  await prisma.refreshToken.create({
-    data: { token: refreshToken, userId: user.id, expiresAt: refreshTokenExpiry() },
-  });
+  const { accessToken, refreshToken } = await issueTokens(user);
 
   return { user, accessToken, refreshToken };
 };
@@ -53,17 +30,12 @@ export const register = async ({ email, username, password }) => {
 export const login = async ({ email, password }) => {
   const user = await prisma.user.findUnique({ where: { email } });
 
-  if (!user) throw ApiError.unauthorized('Invalid email or password');
+  if (!user?.password) throw ApiError.unauthorized('Invalid email or password');
 
   const valid = await bcrypt.compare(password, user.password);
   if (!valid) throw ApiError.unauthorized('Invalid email or password');
 
-  const accessToken = signAccessToken(user.id, user.role);
-  const refreshToken = signRefreshToken(user.id);
-
-  await prisma.refreshToken.create({
-    data: { token: refreshToken, userId: user.id, expiresAt: refreshTokenExpiry() },
-  });
+  const { accessToken, refreshToken } = await issueTokens(user);
 
   const { password: _, ...safeUser } = user;
   return { user: safeUser, accessToken, refreshToken };

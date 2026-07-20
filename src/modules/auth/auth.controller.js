@@ -1,4 +1,5 @@
 import * as authService from './auth.service.js';
+import * as oauthService from './oauth/oauth.service.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 
 export const register = async (req, res) => {
@@ -23,4 +24,9 @@ export const logout = async (req, res) => {
 
 export const me = async (req, res) => {
   ApiResponse.ok(res, { user: req.user });
+};
+
+export const oauthLogin = async (req, res) => {
+  const result = await oauthService.loginWithProvider(req.params.provider, req.body);
+  ApiResponse.ok(res, result, 'Login successful');
 };

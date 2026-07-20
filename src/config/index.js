@@ -14,4 +14,10 @@ export const config = {
       .split(',')
       .map((o) => o.trim()),
   },
+
+  oauth: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID || '',
+    },
+  },
 };

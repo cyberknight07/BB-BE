@@ -18,3 +18,7 @@ export const loginSchema = z.object({
 export const refreshSchema = z.object({
   refreshToken: z.string().min(1, 'Refresh token is required'),
 });
+
+// Body shape varies per provider; only require it to be a non-empty object here,
+// each provider's verify() validates the fields it actually needs (e.g. `credential` for Google).
+export const oauthSchema = z.object({}).passthrough();
